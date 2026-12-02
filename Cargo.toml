@@ -1,0 +1,8 @@
+[package]
+name = "polonaise-x"
+version = "1.0.0"
+edition = "2024"
+
+description = "Implementation of dancing links for exact cover aka Knuth's algorithm X"
+
+[dependencies]
