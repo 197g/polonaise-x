@@ -14,3 +14,7 @@
 extern crate alloc;
 
 pub mod small_x;
+// FIXME: typed wrapper, creating the indexmap dynamically and remapping all row/column indices in
+// the interface to instead use either `Borrow<Eq + Hash>` or `Equivalent` or just `indexmap` as a
+// crate directly? Harder question is how to make that ergonomic while also having those multiple
+// implementations underneath.

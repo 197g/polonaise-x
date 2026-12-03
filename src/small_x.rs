@@ -193,9 +193,7 @@ impl Solver {
     /// are no more solutions. Check [`Self::iteration_fuel`].
     pub fn iterate_solution(&mut self) -> Option<Solution<'_>> {
         loop {
-            let Some(low) = self.gas.checked_sub(1) else {
-                return None;
-            };
+            let low = self.gas.checked_sub(1)?;
 
             self.gas = low;
 

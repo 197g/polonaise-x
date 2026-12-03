@@ -2,7 +2,14 @@
 name = "polonaise-x"
 version = "1.0.0"
 edition = "2024"
+rust-version = "1.91"
+categories = ["algorithms"]
+keywords = ["dancing links", "exact cover"]
 
 description = "Implementation of dancing links for exact cover aka Knuth's algorithm X"
+documentation = "https://docs.rs/polonaise-x"
+authors = ["Aurelia Molzer <5550310+197g@users.noreply.github.com>"]
+license = "EUPL-1.1+"
+readme = "Readme.md"
 
 [dependencies]
