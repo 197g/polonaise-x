@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        features: ["default"]
+        features: [""]
     steps:
     - uses: actions/checkout@v7
     - uses: dtolnay/rust-toolchain@master
@@ -44,7 +44,7 @@ jobs:
     # an emulated mips system. NOTE: you can also use this approach to test for
     # big endian locally.
     runs-on: ubuntu-latest
-    needs: ["rustfmt"] # only to avoid running on broken builds
+    needs: ["rustfmt", test] # only to avoid running on broken builds
     strategy:
       fail-fast: false
       matrix:
