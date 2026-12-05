@@ -65,7 +65,12 @@ pub trait ConstraintMatrix {
 impl Solver {
     /// Create a new solver for the given exact-cover problem.
     pub fn new(matrix: &dyn ConstraintMatrix) -> Self {
-        let mut arena = Box::new([Node::default(); u16::MAX as usize + 1]);
+        // We use `from_iter` to ensure this is allocated and then filled, not a stack allocation.
+        let mut arena: Box<[Node; u16::MAX as usize + 1]> =
+            Box::from_iter(core::iter::repeat_n(Node::default(), u16::MAX as usize + 1))
+                .try_into()
+                .unwrap();
+
         let constraints = matrix.num_constraints();
         let options = matrix.num_options();
 
@@ -593,7 +598,7 @@ fn soduko_verifier() {
             let (row, col) = given.cell;
             let num_idx = given.num.strict_sub(1);
             let choice = 9 * (9 * row + col) + u16::from(num_idx);
-            solver.preset_row(choice as u16);
+            solver.preset_row(choice);
         }
 
         let _solve = solver.iterate_solution().unwrap();

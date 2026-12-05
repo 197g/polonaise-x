@@ -10,7 +10,6 @@
 //! - Selection of rows that must appear in all yielded solutions.
 //! - Compatible with `no_std` environments.
 #![deny(missing_docs)]
-
 #![no_std]
 extern crate alloc;
 
