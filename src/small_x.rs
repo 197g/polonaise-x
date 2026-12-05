@@ -604,3 +604,56 @@ fn soduko_verifier() {
         let _solve = solver.iterate_solution().unwrap();
     }
 }
+
+#[test]
+fn satisfy_with_options() {
+    struct Matrix;
+
+    impl ConstraintMatrix for Matrix {
+        fn num_constraints(&self) -> u16 {
+            2
+        }
+
+        fn num_options(&self) -> u16 {
+            1
+        }
+
+        fn num_choices(&self) -> u16 {
+            4
+        }
+
+        fn constraints_of_choice(&self, c: u16, out: &mut Vec<u16>) {
+            // Constraints satisfied by half the choices.
+            out.push(c / 2);
+        }
+
+        fn options_of_choice(&self, c: u16, out: &mut Vec<u16>) {
+            // Choices 0 and 2 overlap.
+            if c == 0 || c == 2 {
+                out.push(0);
+            }
+        }
+    }
+
+    let mut solver = Solver::new(&Matrix);
+
+    let mut solutions = Vec::new();
+
+    while let Some(solution) = solver.iterate_solution() {
+        let mut choices = solution.choices().collect::<Vec<_>>();
+        choices.sort_unstable();
+        solutions.push(choices);
+    }
+
+    solutions.sort_unstable();
+
+    assert_eq!(
+        solutions,
+        [
+            // [0, 2] is not a valid solution.
+            [0, 3], // option is covered by choice 0.
+            [1, 2], // option is covered by choice 2.
+            [1, 3], // option is not covered at all.
+        ],
+    );
+}
