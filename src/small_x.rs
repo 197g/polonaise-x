@@ -5,6 +5,7 @@
 //! See the tests in the source code.
 use alloc::{boxed::Box, vec::Vec};
 
+/// Iterate over solutions of a built exact cover problem.
 pub struct Solver {
     arena: Box<[Node; u16::MAX as usize + 1]>,
     row_ptr: Vec<u16>,
@@ -18,6 +19,28 @@ pub struct Solver {
     gas: u32,
 }
 
+/// An exact-cover problem with possible choices, each covering some constraints and options.
+///
+/// The solver will assume that all methods are idempotent while a shared reference is held. Most
+/// importantly, the indices consumed by and returned from [`Self::constraints_of_choice`] and
+/// [`Self::options_of_choice`] should be in some canonical form.
+///
+/// The sum of number of constraints, number of options, number of choices, and true-ish entries in
+/// the constraint matrix must not exceed `u16::MAX`.
+///
+/// ## Interface design
+///
+/// This low level interface is admittedly clunky, sometimes. It's really only optimal for querying
+/// a sparse matrix. It's straightforward to implemented for compressed row storage (CRS) bool
+/// matrices. We don't want to require that full form, however, since many problems can construct
+/// such a matrix lazily. In that case the construction is often more awkward.
+///
+/// An alternative design would use iterators. That in general is however unergonomic in the type
+/// system since we need either associated generic types or for implementing types to box all their
+/// iterators behind a `dyn-Iterator`. Admittedly it would relax the interface a little bit. Here we
+/// require that each row can be constructed on-demand which might not be simple in general
+/// (consider writing an adapter from the iterator interface). However, memory for a bool-CRS is not
+/// a big concern next to our own node matrix and the length constraints.
 pub trait ConstraintMatrix {
     /// Necessary and unique constraints.
     fn num_constraints(&self) -> u16;
@@ -27,6 +50,9 @@ pub trait ConstraintMatrix {
         0
     }
 
+    /// Number of rows, individual choices that can be made.
+    ///
+    /// The solver will query the constraints and options of each choice by their canonical index.
     fn num_choices(&self) -> u16;
 
     /// Write all the fulfilled constraints of the choice `c` to the vector.
@@ -37,6 +63,7 @@ pub trait ConstraintMatrix {
 }
 
 impl Solver {
+    /// Create a new solver for the given exact-cover problem.
     pub fn new(matrix: &dyn ConstraintMatrix) -> Self {
         let mut arena = Box::new([Node::default(); u16::MAX as usize + 1]);
         let constraints = matrix.num_constraints();
@@ -175,14 +202,6 @@ impl Solver {
         }
     }
 
-    pub fn set_iteration_fuel(&mut self, gas: u32) {
-        self.gas = gas;
-    }
-
-    pub fn iteration_fuel(&self) -> u32 {
-        self.gas
-    }
-
     /// Step towards the solution.
     ///
     /// Note that this attempts to take at least one step and yields the solution after one or
@@ -201,6 +220,20 @@ impl Solver {
                 return Some(Solution { inner: self });
             }
         }
+    }
+
+    /// Limit the number of iteration steps that can be taken.
+    ///
+    /// See [`Self::iterate_solution`].
+    pub fn set_iteration_fuel(&mut self, gas: u32) {
+        self.gas = gas;
+    }
+
+    /// Return the current maximum number of iteration steps.
+    ///
+    /// See [`Self::iterate_solution`].
+    pub fn iteration_fuel(&self) -> u32 {
+        self.gas
     }
 
     fn next(&mut self) -> Option<bool> {
@@ -379,12 +412,14 @@ impl Solver {
     }
 }
 
+/// A borrow of a solver, in a solution state.
 pub struct Solution<'lt> {
     inner: &'lt Solver,
 }
 
 impl<'lt> Solution<'lt> {
-    pub fn rows(&self) -> impl Iterator<Item = u16> + use<'_, 'lt> {
+    /// Return an iterator over the choices indices that are selected in this solution.
+    pub fn choices(&self) -> impl Iterator<Item = u16> + use<'_, 'lt> {
         self.inner
             .node_stack
             .iter()
@@ -426,14 +461,14 @@ fn satisfy_xor() {
     let first = solver
         .iterate_solution()
         .unwrap()
-        .rows()
+        .choices()
         .collect::<Vec<_>>();
     assert_eq!(first.as_slice(), [0]);
 
     let second = solver
         .iterate_solution()
         .unwrap()
-        .rows()
+        .choices()
         .collect::<Vec<_>>();
     assert_eq!(second.as_slice(), [1]);
     assert!(solver.iterate_solution().is_none());
@@ -475,7 +510,7 @@ fn satisfy_and() {
     let first = solver
         .iterate_solution()
         .unwrap()
-        .rows()
+        .choices()
         .collect::<Vec<_>>();
     assert_eq!(first.as_slice(), [0, 1]);
     assert!(solver.iterate_solution().is_none());
